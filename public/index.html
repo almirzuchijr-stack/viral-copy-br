@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="ViralCopy"/>
+<meta name="theme-color" content="#ff6b00"/>
+<link rel="manifest" href="/manifest.json"/>
+<title>Viral Copy BR</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0a0a0a;
+  --card:#141414;
+  --card2:#1c1c1c;
+  --border:#2a2a2a;
+  --accent:#ff6b00;
+  --gold:#ffaa00;
+  --text:#f0f0f0;
+  --sub:#888;
+  --green:#22c55e;
+  --blue:#3b82f6;
+  --purple:#a855f7;
+  --red:#ef4444;
+  --r:16px;
+  --safe-top: env(safe-area-inset-top);
+  --safe-bot: env(safe-area-inset-bottom);
+}
+html,body{
+  background:var(--bg);color:var(--text);
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  min-height:100dvh;
+}
+
+/* ── SETUP SCREEN ── */
+#setup{
+  position:fixed;inset:0;z-index:999;background:var(--bg);
+  display:flex;flex-direction:column;justify-content:center;
+  padding:24px;overflow-y:auto;
+}
+.setup-inner{max-width:440px;margin:0 auto;width:100%}
+.setup-logo{font-size:40px;margin-bottom:8px}
+.setup-title{font-size:24px;font-weight:800;margin-bottom:6px}
+.setup-sub{font-size:14px;color:var(--sub);margin-bottom:32px;line-height:1.6}
+.field{margin-bottom:18px}
+.field label{
+  display:block;font-size:11px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.08em;
+  color:var(--sub);margin-bottom:8px;
+}
+.field input,.field textarea{
+  width:100%;background:var(--card);border:1.5px solid var(--border);
+  border-radius:12px;color:var(--text);font-size:15px;
+  padding:14px 16px;font-family:inherit;
+  transition:border-color .2s;
+  -webkit-appearance:none;
+}
+.field input:focus,.field textarea:focus{outline:none;border-color:var(--accent)}
+.field input::placeholder,.field textarea::placeholder{color:#444}
+.field textarea{resize:none;height:80px}
+.groq-tip{
+  margin-top:10px;padding:14px;border-radius:12px;
+  background:rgba(34,197,94,.07);border:1px solid rgba(34,197,94,.2);
+  font-size:13px;color:#86efac;line-height:1.7;
+}
+.groq-tip a{color:var(--green);font-weight:700;text-decoration:none}
+.btn-main{
+  width:100%;padding:18px;border-radius:14px;
+  background:var(--accent);border:none;
+  color:#fff;font-size:17px;font-weight:800;
+  cursor:pointer;margin-top:8px;
+  -webkit-appearance:none;
+}
+.btn-main:active{opacity:.85}
+
+/* ── APP ── */
+#app{display:none;flex-direction:column;min-height:100dvh}
+
+/* HEADER */
+.header{
+  padding:calc(16px + var(--safe-top)) 20px 14px;
+  background:var(--bg);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+}
+.header-left h1{font-size:20px;font-weight:800}
+.header-left p{font-size:12px;color:var(--sub);margin-top:2px}
+.btn-icon{
+  width:40px;height:40px;border-radius:10px;
+  background:var(--card);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;cursor:pointer;flex-shrink:0;
+}
+
+/* CONTENT */
+.content{flex:1;padding:20px 20px calc(32px + var(--safe-bot))}
+
+/* GENERATE BUTTON */
+.gen-wrap{margin-bottom:20px}
+.btn-gen{
+  width:100%;padding:18px;border-radius:14px;
+  background:var(--accent);border:none;
+  color:#fff;font-size:16px;font-weight:800;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;
+  -webkit-appearance:none;transition:opacity .15s;
+}
+.btn-gen:active:not(:disabled){opacity:.82}
+.btn-gen:disabled{opacity:.45}
+.btn-gen-sec{
+  width:100%;padding:14px;border-radius:14px;
+  background:var(--card);border:1.5px solid var(--border);
+  color:var(--sub);font-size:14px;font-weight:600;
+  cursor:pointer;margin-top:10px;display:flex;align-items:center;
+  justify-content:center;gap:8px;-webkit-appearance:none;transition:opacity .15s;
+}
+.btn-gen-sec:active:not(:disabled){opacity:.75}
+.btn-gen-sec:disabled{opacity:.4}
+
+/* LOADING */
+.loading{
+  display:flex;flex-direction:column;align-items:center;
+  padding:60px 0;gap:16px;text-align:center;
+}
+.ring{
+  width:48px;height:48px;border-radius:50%;
+  border:3px solid var(--border);border-top-color:var(--accent);
+  animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading h3{font-size:17px;font-weight:700}
+.loading p{font-size:13px;color:var(--sub);max-width:260px}
+
+/* IDEA HEADER */
+.idea-top{margin-bottom:16px}
+.idea-tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tag{
+  padding:5px 12px;border-radius:20px;font-size:11px;font-weight:700;
+  letter-spacing:.05em;text-transform:uppercase;
+}
+.tag-cat{background:rgba(255,107,0,.15);color:var(--accent);border:1px solid rgba(255,107,0,.25)}
+.tag-insp{background:var(--card);border:1px solid var(--border);color:var(--sub);font-size:11px;font-weight:500;text-transform:none;letter-spacing:0}
+.idea-title{font-size:22px;font-weight:800;line-height:1.3;margin-bottom:10px}
+.idea-angle{
+  font-size:13px;color:var(--sub);line-height:1.7;padding:12px 14px;
+  background:var(--card);border-radius:10px;border-left:3px solid var(--accent);
+}
+
+/* ACCORDION */
+.acc{
+  background:var(--card);border-radius:var(--r);
+  border:1px solid var(--border);margin-bottom:12px;overflow:hidden;
+}
+.acc-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 18px;cursor:pointer;user-select:none;
+  -webkit-user-select:none;
+}
+.acc-head-left{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
+.acc-icon{font-size:18px}
+.acc-arr{
+  font-size:12px;color:var(--sub);
+  transition:transform .25s;flex-shrink:0;
+}
+.acc.open .acc-arr{transform:rotate(180deg)}
+.acc-body{
+  max-height:0;overflow:hidden;
+  transition:max-height .3s ease;
+}
+.acc.open .acc-body{max-height:9999px}
+.acc-inner{padding:0 18px 18px;border-top:1px solid var(--border)}
+
+/* HOOK ITEMS */
+.hook-item{
+  margin-top:14px;padding:14px;border-radius:12px;
+  background:var(--card2);
+}
+.hook-label{
+  font-size:10px;font-weight:800;text-transform:uppercase;
+  letter-spacing:.08em;margin-bottom:8px;
+}
+.lbl-d{color:var(--red)}.lbl-c{color:var(--blue)}.lbl-p{color:var(--purple)}
+.hook-text{font-size:14px;line-height:1.65;margin-bottom:10px}
+.btn-copy{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:7px 13px;border-radius:8px;
+  background:rgba(255,255,255,.06);border:1px solid var(--border);
+  color:var(--sub);font-size:12px;cursor:pointer;font-family:inherit;
+  -webkit-appearance:none;transition:all .15s;
+}
+.btn-copy:active{opacity:.7}
+.btn-copy.ok{color:var(--green);border-color:rgba(34,197,94,.3)}
+
+/* ROTEIRO BLOCKS */
+.rot-block{
+  margin-top:14px;padding:14px;border-radius:12px;border-left:3px solid;
+}
+.rot-h{background:rgba(255,107,0,.06);border-color:var(--accent)}
+.rot-d{background:rgba(59,130,246,.06);border-color:var(--blue)}
+.rot-c{background:rgba(34,197,94,.06);border-color:var(--green)}
+.rot-label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.rot-h .rot-label{color:var(--accent)}
+.rot-d .rot-label{color:#60a5fa}
+.rot-c .rot-label{color:var(--green)}
+.rot-text{font-size:14px;line-height:1.75;white-space:pre-wrap;margin-bottom:10px}
+
+/* FMT */
+.fmt-row{
+  margin-top:12px;display:flex;gap:10px;font-size:13px;line-height:1.5;
+}
+.fmt-label{color:var(--sub);min-width:70px;flex-shrink:0;font-size:12px}
+.fmt-val{color:var(--text)}
+
+/* SLIDES */
+.slide-item{
+  display:flex;gap:10px;align-items:flex-start;
+  margin-top:10px;padding:12px;border-radius:10px;
+  background:var(--card2);
+}
+.slide-n{
+  min-width:26px;height:26px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:800;flex-shrink:0;margin-top:1px;
+}
+.sn-a{background:rgba(255,107,0,.15);color:var(--accent)}
+.sn-b{background:rgba(34,197,94,.15);color:var(--green)}
+.slide-text{font-size:13px;line-height:1.6}
+
+/* LEGENDA */
+.legenda-box{
+  margin-top:14px;padding:16px;border-radius:12px;
+  background:var(--card2);font-size:14px;line-height:1.9;white-space:pre-wrap;
+  margin-bottom:12px;
+}
+.hashtags{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.htag{
+  background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.2);
+  color:#93c5fd;padding:5px 12px;border-radius:20px;font-size:12px;cursor:pointer;
+}
+.htag:active{opacity:.7}
+
+/* GRINGO */
+.gringo-box{
+  margin-top:14px;padding:14px;border-radius:12px;
+  background:rgba(168,85,247,.08);border:1px solid rgba(168,85,247,.2);
+  font-size:13px;line-height:1.75;color:#d8b4fe;
+}
+.insight-box{
+  margin-top:14px;padding:14px;border-radius:12px;
+  background:rgba(255,107,0,.07);border:1px solid rgba(255,107,0,.18);
+  font-size:13px;line-height:1.75;
+}
+
+/* COPY ALL */
+.copy-all{
+  display:flex;align-items:center;gap:6px;
+  color:var(--sub);font-size:12px;background:none;border:none;
+  cursor:pointer;padding:0;font-family:inherit;
+}
+.copy-all:active{opacity:.6}
+
+/* IPHONE BANNER */
+.iphone-banner{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r);padding:16px;margin-bottom:16px;
+  display:none;
+}
+.iphone-banner.show{display:block}
+.ib-title{font-size:13px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.ib-body{font-size:12px;color:var(--sub);line-height:1.7}
+.ib-url{
+  display:block;margin-top:8px;padding:10px 12px;border-radius:10px;
+  background:var(--card2);font-size:13px;font-weight:700;
+  color:var(--accent);word-break:break-all;cursor:pointer;
+}
+
+/* SETTINGS MODAL */
+#settingsModal{
+  position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.7);
+  display:none;align-items:flex-end;
+  backdrop-filter:blur(4px);
+}
+#settingsModal.open{display:flex}
+.modal-sheet{
+  width:100%;background:var(--card);border-radius:20px 20px 0 0;
+  padding:20px 20px calc(24px + var(--safe-bot));
+  max-height:85dvh;overflow-y:auto;
+}
+.modal-handle{
+  width:40px;height:4px;border-radius:4px;background:var(--border);
+  margin:0 auto 20px;
+}
+.modal-title{font-size:18px;font-weight:800;margin-bottom:20px}
+.btn-save{
+  width:100%;padding:16px;border-radius:12px;
+  background:var(--accent);border:none;color:#fff;
+  font-size:15px;font-weight:800;cursor:pointer;margin-top:8px;
+  -webkit-appearance:none;
+}
+.btn-save:active{opacity:.85}
+
+/* HISTORY */
+.hist-list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.hist-item{
+  padding:12px 14px;border-radius:12px;
+  background:var(--card2);cursor:pointer;
+  border:1px solid transparent;transition:border-color .15s;
+}
+.hist-item:active{border-color:var(--accent)}
+.hist-date{font-size:10px;color:var(--sub);margin-bottom:4px}
+.hist-ttl{font-size:13px;font-weight:600;line-height:1.4}
+.hist-cat{font-size:10px;color:var(--accent);margin-top:3px}
+
+/* TOAST */
+#toast{
+  position:fixed;bottom:calc(20px + var(--safe-bot));
+  left:50%;transform:translateX(-50%) translateY(10px);
+  z-index:9999;background:#222;border-radius:10px;
+  padding:10px 18px;font-size:13px;white-space:nowrap;
+  opacity:0;transition:all .25s;pointer-events:none;
+  box-shadow:0 4px 20px rgba(0,0,0,.5);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ERROR */
+.err-box{
+  padding:40px 20px;text-align:center;
+}
+.err-box h3{font-size:18px;font-weight:700;margin:12px 0 8px;color:var(--red)}
+.err-box p{font-size:13px;color:var(--sub);line-height:1.6;margin-bottom:16px}
+.btn-retry{
+  padding:13px 24px;border-radius:12px;background:var(--accent);
+  border:none;color:#fff;font-size:14px;font-weight:700;cursor:pointer;
+  -webkit-appearance:none;
+}
+</style>
+</head>
+<body>
+
+<!-- ── SETUP ── -->
+<div id="setup">
+  <div class="setup-inner">
+    <div class="setup-logo">🔥</div>
+    <div class="setup-title">Viral Copy BR</div>
+    <div class="setup-sub">Configure uma vez e receba uma ideia completa de vídeo todo dia, no estilo dos maiores criadores de negócios.</div>
+
+    <div class="field">
+      <label>Seu nicho / tema</label>
+      <input type="text" id="s-nicho" placeholder="Ex: liderança, vendas, finanças pessoais, marketing..."/>
+    </div>
+    <div class="field">
+      <label>Seu público-alvo</label>
+      <textarea id="s-avatar" placeholder="Ex: empreendedores que faturam 50k–500k e querem escalar..."></textarea>
+    </div>
+    <div class="field">
+      <label>🔑 API Key do Groq (gratuita)</label>
+      <input type="password" id="s-key" placeholder="gsk_..."/>
+      <div class="groq-tip">
+        ✅ <strong>Gratuito, sem cartão.</strong><br>
+        Acesse <a href="https://console.groq.com" target="_blank">console.groq.com</a> → crie conta → <strong>API Keys → Create API Key</strong> → cole aqui.
+      </div>
+    </div>
+
+    <button class="btn-main" onclick="setup()">Começar →</button>
+  </div>
+</div>
+
+<!-- ── APP ── -->
+<div id="app">
+
+  <div class="header">
+    <div class="header-left">
+      <h1>🔥 Viral Copy BR</h1>
+      <p id="hDate">—</p>
+    </div>
+    <div style="display:flex;gap:8px">
+      <div class="btn-icon" onclick="openHistory()" title="Histórico">📋</div>
+      <div class="btn-icon" onclick="openSettings()" title="Configurações">⚙️</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- IPHONE BANNER -->
+    <div class="iphone-banner" id="iphoneBanner">
+      <div class="ib-title">📱 Abrir no iPhone</div>
+      <div class="ib-body">
+        Conecte o iPhone ao mesmo Wi-Fi e acesse:<br>
+        <span class="ib-url" id="iphoneUrl" onclick="copyIphoneUrl()">Carregando...</span>
+        Depois toque em <strong>Compartilhar → Adicionar à Tela de Início</strong> para instalar como app.
+      </div>
+    </div>
+
+    <!-- GENERATE -->
+    <div class="gen-wrap">
+      <button class="btn-gen" id="btnGen" onclick="gerar(false)">
+        <span id="genIcon">✨</span> Ideia do Dia
+      </button>
+      <button class="btn-gen-sec" id="btnNova" onclick="gerar(true)">
+        ↻ Gerar ideia diferente
+      </button>
+    </div>
+
+    <!-- OUTPUT -->
+    <div id="output"></div>
+
+  </div>
+</div>
+
+<!-- ── SETTINGS MODAL ── -->
+<div id="settingsModal" onclick="closeSettings(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Configurações</div>
+
+    <div class="field">
+      <label>Nicho / tema</label>
+      <input type="text" id="cfg-nicho"/>
+    </div>
+    <div class="field">
+      <label>Público-alvo</label>
+      <textarea id="cfg-avatar"></textarea>
+    </div>
+    <div class="field">
+      <label>Estilo</label>
+      <select id="cfg-estilo">
+        <option value="br">🇧🇷 Brasileiros (G4, Theo Braga, Joel Jota...)</option>
+        <option value="internacional">🌎 Gringos (Hormozi, Gary Vee, Bet-David...)</option>
+        <option value="mix">🔥 Mix dos dois</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Tom</label>
+      <select id="cfg-tom">
+        <option value="Provocador">🔥 Provocador</option>
+        <option value="Didático">📚 Didático</option>
+        <option value="Storytelling">📖 Storytelling</option>
+        <option value="Polêmico">💣 Polêmico</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Formato</label>
+      <select id="cfg-formato">
+        <option value="reel">📲 Reel</option>
+        <option value="carrossel">📊 Carrossel</option>
+        <option value="ambos">✨ Ambos</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>🔑 API Key do Groq</label>
+      <input type="password" id="cfg-key"/>
+    </div>
+    <button class="btn-save" onclick="saveSettings()">Salvar</button>
+  </div>
+</div>
+
+<!-- ── HISTORY MODAL ── -->
+<div id="historyModal" onclick="closeHistory(event)" style="position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.7);display:none;align-items:flex-end;backdrop-filter:blur(4px)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Histórico de Ideias</div>
+    <div class="hist-list" id="histList"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── STATE ──
+let cfg = JSON.parse(localStorage.getItem('vcbr2') || 'null');
+let hist = JSON.parse(localStorage.getItem('vcbr2_hist') || '[]');
+let busy = false;
+
+// ── INIT ──
+window.addEventListener('load', async () => {
+  document.getElementById('hDate').textContent = hoje();
+
+  if (cfg) {
+    showApp();
+    // load network info for iPhone banner
+    try {
+      const r = await fetch('/api/network-info');
+      const d = await r.json();
+      if (d.ip && d.ip !== 'localhost') {
+        const url = `http://${d.ip}:${d.port}`;
+        document.getElementById('iphoneUrl').textContent = url;
+        document.getElementById('iphoneBanner').classList.add('show');
+        window._iphoneUrl = url;
+      }
+    } catch {}
+
+    // auto-load today's idea if cached
+    const todayIdea = hist.find(h => h._data === hoje());
+    if (todayIdea) renderIdeia(todayIdea);
+  }
+});
+
+function hoje() {
+  return new Date().toLocaleDateString('pt-BR', {
+    weekday:'long', day:'numeric', month:'long',
+    timeZone:'America/Sao_Paulo'
+  });
+}
+
+function showApp() {
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+}
+
+// ── SETUP ──
+function setup() {
+  const nicho = document.getElementById('s-nicho').value.trim();
+  const avatar = document.getElementById('s-avatar').value.trim();
+  const key = document.getElementById('s-key').value.trim();
+  if (!nicho) { alert('Informe seu nicho.'); return; }
+  if (!key) { alert('Insira a API Key do Groq.'); return; }
+  cfg = { nicho, avatar, key, estilo:'mix', tom:'Provocador', formato:'reel' };
+  saveCfg();
+  showApp();
+  gerar(false);
+}
+
+function saveCfg() { localStorage.setItem('vcbr2', JSON.stringify(cfg)); }
+
+// ── GERAR ──
+async function gerar(forcar) {
+  if (busy) return;
+  busy = true;
+  document.getElementById('btnGen').disabled = true;
+  document.getElementById('btnNova').disabled = true;
+  document.getElementById('genIcon').innerHTML = '<span style="display:inline-block;animation:spin .7s linear infinite">↻</span>';
+
+  showLoading();
+
+  try {
+    const res = await fetch('/api/ideia', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        groqKey: cfg.key,
+        nicho: cfg.nicho,
+        avatar: cfg.avatar,
+        estilo: cfg.estilo || 'mix',
+        tom: cfg.tom || 'Provocador',
+        formato: cfg.formato || 'reel',
+        forcar
+      })
+    });
+    const json = await res.json();
+
+    if (!res.ok || !json.success) {
+      showErr(json.error || 'Erro desconhecido. Tente novamente.');
+      return;
+    }
+
+    const idea = json.data;
+    if (!json.cached || forcar) {
+      hist = hist.filter(h => forcar || h._data !== idea._data);
+      hist.unshift(idea);
+      if (hist.length > 60) hist.pop();
+      localStorage.setItem('vcbr2_hist', JSON.stringify(hist));
+    }
+    renderIdeia(idea);
+    if (json.cached) showToast('Ideia de hoje já carregada — toque em "Gerar ideia diferente" para outra');
+
+  } catch (e) {
+    showErr('Erro de conexão. Verifique se o servidor está rodando.');
+  } finally {
+    busy = false;
+    document.getElementById('btnGen').disabled = false;
+    document.getElementById('btnNova').disabled = false;
+    document.getElementById('genIcon').textContent = '✨';
+  }
+}
+
+function showLoading() {
+  document.getElementById('output').innerHTML = `
+    <div class="loading">
+      <div class="ring"></div>
+      <h3>Criando sua ideia...</h3>
+      <p>Analisando tendências e montando o roteiro completo</p>
+    </div>`;
+}
+
+function showErr(msg) {
+  document.getElementById('output').innerHTML = `
+    <div class="err-box">
+      <div style="font-size:40px">⚠️</div>
+      <h3>Ops</h3>
+      <p>${esc(msg)}</p>
+      <button class="btn-retry" onclick="gerar(true)">↻ Tentar novamente</button>
+    </div>`;
+}
+
+// ── RENDER ──
+function renderIdeia(d) {
+  const reel = d.formato_reel || {};
+  const car = d.formato_carrossel || {};
+
+  const slides = (() => {
+    let s = '';
+    if (car.slide_1) s += slide(car.slide_1, '1', false);
+    (car.slides_desenvolvimento || []).forEach((sl, i) => s += slide(sl, i+2, false));
+    if (car.slide_final) s += slide(car.slide_final, '✓', true);
+    return s;
+  })();
+
+  const tags = (d.hashtags || []).map(h =>
+    `<span class="htag" onclick="cp('${h.replace(/'/g,"\\'")}',this)">${esc(h)}</span>`
+  ).join('');
+
+  const fullScript = `[HOOK]\n${d.roteiro?.hook_gravacao||''}\n\n[DESENVOLVIMENTO]\n${d.roteiro?.desenvolvimento||''}\n\n[CTA]\n${d.roteiro?.cta||''}`;
+  const fullLeg = (d.legenda||'') + '\n\n' + (d.hashtags||[]).join(' ');
+
+  document.getElementById('output').innerHTML = `
+    <div class="idea-top">
+      <div class="idea-tags">
+        <span class="tag tag-cat">${esc(d.categoria)}</span>
+        <span class="tag tag-insp">✦ ${esc(d.inspiracao_criador)}</span>
+      </div>
+      <div class="idea-title">${esc(d.titulo_ideia)}</div>
+      <div class="idea-angle">↗ ${esc(d.angulo_unico)}</div>
+    </div>
+
+    ${acc('🎣', 'Hooks — escolha o melhor', `
+      <div class="hook-item">
+        <div class="hook-label lbl-d">🩸 Dor</div>
+        <div class="hook-text">${esc(d.hooks?.dor)}</div>
+        <button class="btn-copy" onclick="cp(${JSON.stringify(d.hooks?.dor)},this)">📋 Copiar</button>
+      </div>
+      <div class="hook-item">
+        <div class="hook-label lbl-c">🔍 Curiosidade</div>
+        <div class="hook-text">${esc(d.hooks?.curiosidade)}</div>
+        <button class="btn-copy" onclick="cp(${JSON.stringify(d.hooks?.curiosidade)},this)">📋 Copiar</button>
+      </div>
+      <div class="hook-item">
+        <div class="hook-label lbl-p">💣 Polêmica</div>
+        <div class="hook-text">${esc(d.hooks?.polemica)}</div>
+        <button class="btn-copy" onclick="cp(${JSON.stringify(d.hooks?.polemica)},this)">📋 Copiar</button>
+      </div>
+    `, true)}
+
+    ${acc('🎬', 'Roteiro de Gravação', `
+      <button class="btn-copy" style="margin-top:14px" onclick="cp(${JSON.stringify(fullScript)},this)">📋 Copiar roteiro completo</button>
+      <div class="rot-block rot-h">
+        <div class="rot-label">⚡ Fale isso nos primeiros 3s</div>
+        <div class="rot-text">${esc(d.roteiro?.hook_gravacao)}</div>
+      </div>
+      <div class="rot-block rot-d">
+        <div class="rot-label">📖 Desenvolvimento</div>
+        <div class="rot-text">${esc(d.roteiro?.desenvolvimento)}</div>
+      </div>
+      <div class="rot-block rot-c">
+        <div class="rot-label">🎯 CTA — termine com isso</div>
+        <div class="rot-text">${esc(d.roteiro?.cta)}</div>
+      </div>
+    `, true)}
+
+    ${acc('✍️', 'Legenda & Hashtags', `
+      <button class="btn-copy" style="margin-top:14px" onclick="cp(${JSON.stringify(fullLeg)},this)">📋 Copiar legenda + tags</button>
+      <div class="legenda-box">${esc(d.legenda)}</div>
+      <div class="hashtags">${tags}</div>
+    `)}
+
+    ${acc('📐', 'Como gravar', `
+      <div class="fmt-row" style="margin-top:14px"><span class="fmt-label">Duração</span><span class="fmt-val">${esc(reel.duracao_ideal||'—')}</span></div>
+      <div class="fmt-row"><span class="fmt-label">Ritmo</span><span class="fmt-val">${esc(reel.ritmo||'—')}</span></div>
+      <div class="fmt-row"><span class="fmt-label">Visuais</span><span class="fmt-val">${esc(reel.elementos_visuais||'—')}</span></div>
+      ${d.insight_gravacao ? `<div class="insight-box" style="margin-top:14px">${esc(d.insight_gravacao)}</div>` : ''}
+    `)}
+
+    ${acc('📊', 'Carrossel (slides)', `<div style="margin-top:4px">${slides}</div>`)}
+
+    ${acc('🌎', 'Como os gringos fariam', `<div class="gringo-box">${esc(d.variacao_gringo)}</div>`)}
+  `;
+
+  // bind accordions
+  document.querySelectorAll('.acc-head').forEach(h => {
+    h.addEventListener('click', () => {
+      h.closest('.acc').classList.toggle('open');
+    });
+  });
+}
+
+function acc(icon, title, body, open=false) {
+  return `
+    <div class="acc ${open?'open':''}">
+      <div class="acc-head">
+        <div class="acc-head-left">
+          <span class="acc-icon">${icon}</span>${title}
+        </div>
+        <span class="acc-arr">▼</span>
+      </div>
+      <div class="acc-body">
+        <div class="acc-inner">${body}</div>
+      </div>
+    </div>`;
+}
+
+function slide(text, num, final) {
+  return `
+    <div class="slide-item">
+      <div class="slide-n ${final?'sn-b':'sn-a'}">${num}</div>
+      <div class="slide-text">${esc(text)}</div>
+    </div>`;
+}
+
+// ── SETTINGS ──
+function openSettings() {
+  document.getElementById('cfg-nicho').value = cfg?.nicho || '';
+  document.getElementById('cfg-avatar').value = cfg?.avatar || '';
+  document.getElementById('cfg-estilo').value = cfg?.estilo || 'mix';
+  document.getElementById('cfg-tom').value = cfg?.tom || 'Provocador';
+  document.getElementById('cfg-formato').value = cfg?.formato || 'reel';
+  document.getElementById('cfg-key').value = cfg?.key || '';
+  document.getElementById('settingsModal').classList.add('open');
+}
+function closeSettings(e) {
+  if (e.target.id === 'settingsModal') document.getElementById('settingsModal').classList.remove('open');
+}
+function saveSettings() {
+  cfg = {
+    nicho: document.getElementById('cfg-nicho').value.trim() || cfg.nicho,
+    avatar: document.getElementById('cfg-avatar').value.trim(),
+    estilo: document.getElementById('cfg-estilo').value,
+    tom: document.getElementById('cfg-tom').value,
+    formato: document.getElementById('cfg-formato').value,
+    key: document.getElementById('cfg-key').value.trim() || cfg.key,
+  };
+  saveCfg();
+  document.getElementById('settingsModal').classList.remove('open');
+  showToast('✅ Configurações salvas');
+}
+
+// ── HISTORY ──
+function openHistory() {
+  const el = document.getElementById('histList');
+  if (!hist.length) {
+    el.innerHTML = '<div style="font-size:13px;color:var(--sub)">Nenhuma ideia gerada ainda.</div>';
+  } else {
+    el.innerHTML = hist.map((h, i) => `
+      <div class="hist-item" onclick="renderIdeia(hist[${i}]);closeHistoryDirect()">
+        <div class="hist-date">${esc(h._data||'')}</div>
+        <div class="hist-ttl">${esc(h.titulo_ideia||'')}</div>
+        <div class="hist-cat">${esc(h.categoria||'')}</div>
+      </div>`).join('');
+  }
+  document.getElementById('historyModal').style.display = 'flex';
+}
+function closeHistory(e) {
+  if (e.target.id === 'historyModal') closeHistoryDirect();
+}
+function closeHistoryDirect() {
+  document.getElementById('historyModal').style.display = 'none';
+}
+
+// ── UTILS ──
+function copyIphoneUrl() {
+  if (window._iphoneUrl) {
+    navigator.clipboard.writeText(window._iphoneUrl);
+    showToast('URL copiada!');
+  }
+}
+function cp(text, btn) {
+  navigator.clipboard.writeText(text || '').then(() => {
+    const orig = btn.textContent;
+    btn.classList.add('ok');
+    btn.textContent = '✓ Copiado';
+    setTimeout(() => { btn.classList.remove('ok'); btn.textContent = orig; }, 2000);
+  });
+}
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
